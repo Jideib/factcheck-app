@@ -215,13 +215,16 @@ def set_claim_status(cid: str, status: str, custom_eng: Optional[str] = None, cu
 def execute_grounded_verification(claim_text: str) -> dict:
     start_time = time.time()
     system_instruction = get_system_prompt()
-    user_prompt = f'Fact check this claim in strict JSON format: "{claim_text}"'
+    user_prompt = (
+        f'Fact-check this claim using Google Search. '
+        f'Return ONLY valid JSON with no markdown or backticks.\n\n'
+        f'Claim: "{claim_text}"'
+    )
 
     try:
         config = types.GenerateContentConfig(
             system_instruction=system_instruction,
-            tools=[{"google_search": {}}],
-            response_mime_type="application/json",
+            tools=[types.Tool(google_search=types.GoogleSearch())],
             temperature=0.1
         )
         response = gemini_client.models.generate_content(
@@ -229,43 +232,60 @@ def execute_grounded_verification(claim_text: str) -> dict:
             contents=user_prompt,
             config=config
         )
-        data = json.loads(response.text)
 
-        # Extract URLs
+        raw_text = response.text.strip()
+        # Strip markdown fences if model adds them despite instruction
+        if raw_text.startswith("```"):
+            raw_text = raw_text.split("```")[1]
+            if raw_text.startswith("json"):
+                raw_text = raw_text[4:]
+        raw_text = raw_text.strip()
+
+        data = json.loads(raw_text)
+
+        # Extract grounding sources from metadata
         sources = []
         try:
-            if response.candidates and response.candidates[0].grounding_metadata:
-                metadata = response.candidates[0].grounding_metadata
+            candidates = response.candidates
+            if candidates and candidates[0].grounding_metadata:
+                metadata = candidates[0].grounding_metadata
                 if hasattr(metadata, 'grounding_chunks') and metadata.grounding_chunks:
                     for chunk in metadata.grounding_chunks:
                         if hasattr(chunk, 'web') and chunk.web and chunk.web.uri:
                             sources.append(chunk.web.uri)
-        except Exception:
-            pass
+        except Exception as meta_err:
+            print(f"[Grounding metadata parse error] {meta_err}")
 
         if sources:
-            data["sources"] = list(set(sources))
+            data["sources"] = list(dict.fromkeys(sources))  # deduplicate preserving order
 
+        data["search_grounded"] = len(sources) > 0
         data["_latency"] = round(time.time() - start_time, 2)
+        print(f"[Gemini] Verdict: {data.get('verdict')} | Grounded: {data['search_grounded']} | Sources: {len(data.get('sources', []))}")
         return data
+
+    except json.JSONDecodeError as je:
+        print(f"[Gemini JSON parse error] {je} | Raw: {response.text[:200]}")
     except Exception as e:
         print(f"[Gemini Verification Error] {e}")
 
-    # Fallback to Groq if available
+    # Groq fallback
     if groq_client:
         try:
             completion = groq_client.chat.completions.create(
                 model=GROQ_MODEL,
                 messages=[
                     {"role": "system", "content": system_instruction},
-                    {"role": "user", "content": f'Claim: "{claim_text}"'}
+                    {"role": "user", "content": f'Claim: "{claim_text}"\n\nReturn ONLY valid JSON.'}
                 ],
                 response_format={"type": "json_object"},
                 temperature=0.1
             )
             data = json.loads(completion.choices[0].message.content)
-            data["sources"] = ["Verified Web Archive"]
+            data["sources"] = []
+            data["search_grounded"] = False
             data["_latency"] = round(time.time() - start_time, 2)
+            print(f"[Groq fallback] Verdict: {data.get('verdict')}")
             return data
         except Exception as groq_err:
             print(f"[Groq Error] {groq_err}")
@@ -273,12 +293,13 @@ def execute_grounded_verification(claim_text: str) -> dict:
     return {
         "verdict": "UNVERIFIED",
         "language_detected": "English",
-        "explanation_english": "Unable to verify this claim automatically.",
+        "explanation_english": "Unable to verify this claim automatically at this time.",
         "explanation_pidgin": "We no fit verify this matter right now.",
-        "sources": ["Search Unavailable"],
+        "contradiction": "",
+        "sources": [],
+        "search_grounded": False,
         "_latency": round(time.time() - start_time, 2)
     }
-
 
 def background_triage_task(claim_id: str, claim_text: str):
     draft = execute_grounded_verification(claim_text)
@@ -430,11 +451,53 @@ def submit_claim_api(data: ClaimSubmission):
     return {"status": "submitted", "claim_id": claim["id"]}
 
 
+@app.get("/api/claim/{claim_id}")
+def get_claim_status_api(claim_id: str):
+    claim = get_claim(claim_id)
+    if not claim:
+        raise HTTPException(status_code=404, detail="Claim not found")
+    
+    draft = claim.get("draft")
+    
+    # Show draft to public once it exists, regardless of review status
+    # But label it clearly so they know review is pending
+    if draft and claim["status"] == "pending_review":
+        draft["_pending_review"] = True
+    
+    return {
+        "id": claim["id"],
+        "status": claim["status"],
+        "source": claim["source_channel"],
+        "draft": draft
+    }
+
+
 @app.get("/api/editor/queue")
 def get_queue_api(username: str = Depends(authenticate_editor)):
     conn = get_db_connection()
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM claims WHERE status = 'pending_review' ORDER BY created_at DESC")
+    rows = cursor.fetchall()
+    conn.close()
+
+    return [
+        {
+            "id": r["id"],
+            "text": r["claim_text"],
+            "source": r["source_channel"],
+            "status": r["status"],
+            "created_at": r["created_at"],
+            "draft": json.loads(r["draft_json"]) if r["draft_json"] else None
+        }
+        for r in rows
+    ]
+
+
+@app.get("/api/editor/history")
+def get_editor_history_api(username: str = Depends(authenticate_editor)):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM claims WHERE status IN ('approved', 'rejected') ORDER BY created_at DESC LIMIT 100")
     rows = cursor.fetchall()
     conn.close()
 
@@ -466,7 +529,6 @@ def decide_claim_api(claim_id: str, payload: ApprovalDecision, username: str = D
     )
     updated_claim = get_claim(claim_id)
 
-    # Deliver response in the user's matching input language
     if updated_claim["source_channel"] == "Telegram" and updated_claim["chat_id"] and updated_claim["draft"]:
         d = updated_claim["draft"]
         is_pidgin = d.get("language_detected") == "Nigerian Pidgin"

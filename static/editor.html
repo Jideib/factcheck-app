@@ -3,150 +3,376 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Naija FactCheck — Newsroom Review Desk</title>
+<title>Naija FactCheck — Newsroom Desk</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0b1329; color: #f1f5f9; padding: 20px; }
-  .navbar { background: #004D2C; color: #fff; padding: 14px 24px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-  .grid { display: grid; grid-template-columns: 320px 1fr; gap: 20px; }
-  .panel { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 18px; height: calc(100vh - 120px); overflow-y: auto; }
-  .q-item { padding: 12px; border-bottom: 1px solid #334155; cursor: pointer; transition: background .15s; border-radius: 4px; margin-bottom: 4px; }
-  .q-item:hover { background: #334155; }
-  .q-item.active { background: #064e3b; border-left: 4px solid #10b981; }
-  .q-src { font-size: 11px; font-weight: 700; color: #34d399; text-transform: uppercase; }
-  .q-text { font-size: 13px; color: #cbd5e1; margin-top: 4px; }
-  .btn-act { padding: 10px 20px; border: none; border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 13px; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #0b1329;
+    color: #f1f5f9;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .navbar {
+    background: #004D2C;
+    color: #fff;
+    padding: 12px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #1e293b;
+    flex-shrink: 0;
+  }
+  .workspace {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* Left Panel: Queue */
+  .queue-panel {
+    width: 300px;
+    background: #1e293b;
+    border-right: 1px solid #334155;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+  .panel-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid #334155;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .queue-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px;
+  }
+  .q-item {
+    padding: 10px;
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    cursor: pointer;
+    margin-bottom: 8px;
+    transition: border-color 0.15s;
+  }
+  .q-item:hover { border-color: #10b981; }
+  .q-item.active { border-left: 4px solid #10b981; background: #064e3b; }
+
+  /* Center Panel: Main Desk */
+  .editor-desk {
+    flex: 1;
+    padding: 20px;
+    overflow-y: auto;
+    background: #0b1329;
+  }
+  textarea {
+    width: 100%;
+    min-height: 85px;
+    padding: 10px;
+    border: 1px solid #475569;
+    border-radius: 6px;
+    background: #0f172a;
+    color: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    margin-top: 6px;
+    resize: vertical;
+  }
+  .btn-act { padding: 10px 18px; border: none; border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 13px; }
   .btn-approve { background: #10b981; color: #fff; }
   .btn-reject { background: #ef4444; color: #fff; margin-left: 10px; }
-  textarea { width: 100%; min-height: 90px; padding: 10px; border: 1px solid #475569; border-radius: 6px; background: #0f172a; color: #fff; font-family: inherit; font-size: 13px; margin-top: 6px; resize: vertical; }
-  .sources-box { background: #0f172a; border: 1px solid #334155; padding: 10px; border-radius: 6px; font-size: 12px; color: #94a3b8; }
+
+  /* Right Panel: History Archive */
+  .history-panel {
+    width: 320px;
+    background: #1e293b;
+    border-left: 1px solid #334155;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+  .history-panel.hidden {
+    display: none;
+  }
+  .history-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px;
+  }
+    .history-card {
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    padding: 10px;
+    margin-bottom: 10px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .history-card:hover { border-color: #f59e0b; }
+  .history-card.active { border-left: 4px solid #f59e0b; background: #1c1a0a; }
 </style>
 </head>
 <body>
 
-<div class="navbar">
-  <div style="font-weight:700;font-size:18px;">🛡️ Editorial Verification Desk</div>
-  <div style="font-size:13px;">Desk: <strong>English & Pidgin Newsroom</strong></div>
-</div>
-
-<div class="grid">
-  <div class="panel">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-      <span style="font-size:11px;font-weight:700;color:#94a3b8;text-transform:uppercase;">Pending Queue</span>
-      <button style="background:#334155; border:none; color:white; padding:4px 8px; border-radius:4px; cursor:pointer;" onclick="loadQueue()">🔄</button>
+  <header class="navbar">
+    <div style="font-weight: 700; font-size: 16px;">🛡️ Editorial Review & Translation Desk</div>
+    <div>
+      <button style="background: #334155; border: 1px solid #475569; color: white; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 12px;" onclick="toggleHistoryPanel()">
+        📜 Toggle Archive Panel
+      </button>
     </div>
-    <div id="queueList">Loading queue...</div>
+  </header>
+
+  <div class="workspace">
+    <!-- 1. Left Queue -->
+    <section class="queue-panel">
+      <div class="panel-header">
+        <span style="font-size: 11px; font-weight: bold; text-transform: uppercase; color: #94a3b8;">Pending Queue</span>
+        <button style="background: none; border: none; color: #38bdf8; cursor: pointer;" onclick="loadQueue()">🔄</button>
+      </div>
+      <div class="queue-list" id="queueList">Loading queue...</div>
+    </section>
+
+    <!-- 2. Center Workstation -->
+    <main class="editor-desk" id="deskArea">
+      <div style="color: #94a3b8; text-align: center; margin-top: 60px;">Select a pending claim from the left queue to inspect and edit.</div>
+    </main>
+
+    <!-- 3. Right History Archive -->
+    <aside class="history-panel" id="historyPanel">
+      <div class="panel-header">
+        <span style="font-size: 11px; font-weight: bold; text-transform: uppercase; color: #94a3b8;">Decided Archive</span>
+        <button style="background: none; border: none; color: #38bdf8; cursor: pointer;" onclick="loadHistory()">🔄</button>
+      </div>
+      <div class="history-list" id="historyList">Loading archive...</div>
+    </aside>
   </div>
 
-  <div class="panel" id="detailPanel">
-    <div style="color:#94a3b8;font-size:14px; margin-top:20px; text-align:center;">Select a claim from the queue to edit outputs.</div>
-  </div>
-</div>
+  <script>
+    let queueData = [];
+    let selectedClaim = null;
 
-<script>
-let queueData = [];
-let selectedClaim = null;
+    function toggleHistoryPanel() {
+      document.getElementById('historyPanel').classList.toggle('hidden');
+    }
 
-function renderQueueList() {
-  const container = document.getElementById('queueList');
-  if (queueData.length === 0) {
-    container.innerHTML = '<div style="font-size:12px;color:#94a3b8;padding:12px 0;">No pending claims.</div>';
-    return;
-  }
+    async function loadQueue() {
+      try {
+        const res = await fetch('/api/editor/queue');
+        if (res.status === 401) return;
+        queueData = await res.json();
+        renderQueue();
+      } catch (e) {
+        console.error("Queue load error:", e);
+      }
+    }
 
-  container.innerHTML = queueData.map(c => `
-    <div class="q-item ${selectedClaim && selectedClaim.id === c.id ? 'active' : ''}" onclick="selectClaim('${c.id}')">
-      <div class="q-src">[${c.source}] #${c.id}</div>
-      <div class="q-text">${c.text.substring(0, 65)}...</div>
-    </div>
-  `).join('');
-}
+    function renderQueue() {
+      const container = document.getElementById('queueList');
+      if (queueData.length === 0) {
+        container.innerHTML = '<div style="font-size:12px; color:#64748b; padding:10px;">Queue is clear.</div>';
+        return;
+      }
 
-async function loadQueue() {
-  try {
-    const res = await fetch('/api/editor/queue');
-    if (res.status === 401) return;
-    queueData = await res.json();
-    renderQueueList();
-  } catch (err) {
-    console.error("Queue error:", err);
-  }
-}
+      container.innerHTML = queueData.map(c => `
+        <div class="q-item ${selectedClaim && selectedClaim.id === c.id ? 'active' : ''}" onclick="selectClaim('${c.id}')">
+          <div style="font-size:11px; font-weight:bold; color:#38bdf8;">[${c.source}] #${c.id}</div>
+          <div style="font-size:12px; color:#cbd5e1; margin-top:4px;">"${c.text.substring(0, 48)}..."</div>
+        </div>
+      `).join('');
+    }
 
-function selectClaim(cid) {
-  selectedClaim = queueData.find(c => c.id === cid);
-  renderQueueList();
+    function selectClaim(cid) {
+      selectedClaim = queueData.find(c => c.id === cid);
+      renderQueue();
 
-  if (!selectedClaim) return;
-  const d = selectedClaim.draft || {};
-  const dp = document.getElementById('detailPanel');
+      if (!selectedClaim) return;
+      const d = selectedClaim.draft || {};
+      const desk = document.getElementById('deskArea');
 
-  const sourcesHtml = (d.sources && d.sources.length) 
-    ? d.sources.map(s => `<div>🔗 <a href="${s}" target="_blank" style="color:#38bdf8;">${s}</a></div>`).join('') 
-    : 'No direct external links.';
+      const sourcesHtml = (d.sources && d.sources.length)
+        ? d.sources.map(s => `<div>🔗 <a href="${s}" target="_blank" style="color:#38bdf8;">${s}</a></div>`).join('')
+        : 'No direct web links extracted.';
 
-  dp.innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:14px;margin-bottom:16px;">
-      <div>
-        <div style="font-size:11px;font-weight:700;color:#94a3b8;text-transform:uppercase;">Origin: ${selectedClaim.source} (Ref #${selectedClaim.id})</div>
-        <div style="font-size:22px;font-weight:700;color:#10b981;margin-top:2px;">Verdict: ${d.verdict || 'UNVERIFIED'}</div>
-      </div>
-      <div style="text-align:right;">
-        <div style="font-size:11px;color:#94a3b8;">Detected Input Language</div>
-        <div style="font-size:15px;font-weight:700;color:#38bdf8;">${d.language_detected || 'English'}</div>
-      </div>
-    </div>
+      desk.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #334155; padding-bottom:12px; margin-bottom:16px;">
+          <div>
+            <div style="font-size:11px; font-weight:bold; color:#94a3b8; text-transform:uppercase;">Ref #${selectedClaim.id} [${selectedClaim.source}]</div>
+            <div style="font-size:22px; font-weight:bold; color:#10b981; margin-top:2px;">Verdict: ${d.verdict || 'UNVERIFIED'}</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:11px; color:#94a3b8;">Detected Dialect</div>
+            <div style="font-size:14px; font-weight:bold; color:#38bdf8;">${d.language_detected || 'English'}</div>
+          </div>
+        </div>
 
-    <div style="margin-bottom:14px;">
-      <div style="font-size:11px;font-weight:700;color:#94a3b8;text-transform:uppercase;margin-bottom:4px;">Original Claim</div>
-      <div style="background:#0f172a;padding:12px;border-radius:6px;font-style:italic;font-size:14px;border:1px solid #334155;">"${selectedClaim.text}"</div>
-    </div>
+        <div style="margin-bottom:14px;">
+          <div style="font-size:11px; font-weight:bold; color:#94a3b8; text-transform:uppercase; margin-bottom:4px;">User Submission</div>
+          <div style="background:#0f172a; padding:10px; border-radius:6px; font-style:italic; border:1px solid #334155; font-size:14px;">"${selectedClaim.text}"</div>
+        </div>
 
-    <div style="margin-bottom:14px;">
-      <div style="font-size:11px;font-weight:700;color:#94a3b8;text-transform:uppercase;margin-bottom:4px;">Live Grounded Sources</div>
-      <div class="sources-box">${sourcesHtml}</div>
-    </div>
+        <div style="margin-bottom:14px;">
+          <div style="font-size:11px; font-weight:bold; color:#94a3b8; text-transform:uppercase; margin-bottom:4px;">Grounded Sources</div>
+          <div style="background:#0f172a; border:1px solid #334155; padding:8px 12px; border-radius:6px; font-size:12px; color:#94a3b8;">${sourcesHtml}</div>
+        </div>
 
-    <!-- Box 1: English (Top) -->
-    <div style="margin-bottom:14px;">
-      <label style="font-size:11px;font-weight:700;color:#38bdf8;text-transform:uppercase;">1. English Version</label>
-      <textarea id="editEnglishExp">${d.explanation_english || ''}</textarea>
-    </div>
+        <div style="margin-bottom:14px;">
+          <label style="font-size:11px; font-weight:bold; color:#38bdf8; text-transform:uppercase;">1. English Version (Top Box)</label>
+          <textarea id="editEng">${d.explanation_english || ''}</textarea>
+        </div>
 
-    <!-- Box 2: Pidgin (Bottom) -->
-    <div style="margin-bottom:14px;">
-      <label style="font-size:11px;font-weight:700;color:#34d399;text-transform:uppercase;">2. Nigerian Pidgin Version</label>
-      <textarea id="editPidginExp">${d.explanation_pidgin || ''}</textarea>
-    </div>
+        <div style="margin-bottom:14px;">
+          <label style="font-size:11px; font-weight:bold; color:#34d399; text-transform:uppercase;">2. Nigerian Pidgin Version (Bottom Box)</label>
+          <textarea id="editPidgin">${d.explanation_pidgin || ''}</textarea>
+        </div>
 
-    <div style="border-top:1px solid #334155;padding-top:16px;">
-      <button class="btn-act btn-approve" onclick="dispatchDecision('${selectedClaim.id}', 'approve')">✓ Approve & Dispatch</button>
-      <button class="btn-act btn-reject" onclick="dispatchDecision('${selectedClaim.id}', 'reject')">✕ Reject Claim</button>
-    </div>
-  `;
-}
+        <div style="border-top:1px solid #334155; padding-top:16px;">
+          <button class="btn-act btn-approve" onclick="dispatchDecision('${selectedClaim.id}', 'approve')">✓ Approve & Send</button>
+          <button class="btn-act btn-reject" onclick="dispatchDecision('${selectedClaim.id}', 'reject')">✕ Reject</button>
+        </div>
+      `;
+    }
 
-async function dispatchDecision(cid, decision) {
-  const englishExp = document.getElementById('editEnglishExp') ? document.getElementById('editEnglishExp').value : null;
-  const pidginExp = document.getElementById('editPidginExp') ? document.getElementById('editPidginExp').value : null;
-  
-  await fetch(`/api/editor/decide/${cid}`, {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({
-      decision: decision, 
-      custom_explanation_english: englishExp,
-      custom_explanation_pidgin: pidginExp
-    })
-  });
-  
-  selectedClaim = null;
-  document.getElementById('detailPanel').innerHTML = '<div style="color:#10b981;font-size:14px;font-weight:700;padding:20px;text-align:center;">✅ Verdict dispatched to user in matching language.</div>';
-  loadQueue();
-}
+    async function dispatchDecision(cid, decision) {
+      const eng = document.getElementById('editEng') ? document.getElementById('editEng').value : null;
+      const pidgin = document.getElementById('editPidgin') ? document.getElementById('editPidgin').value : null;
 
-setInterval(loadQueue, 5000);
-loadQueue();
-</script>
+      await fetch(`/api/editor/decide/${cid}`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          decision: decision,
+          custom_explanation_english: eng,
+          custom_explanation_pidgin: pidgin
+        })
+      });
+
+      selectedClaim = null;
+      selectedHistoryId = null;
+      document.getElementById('deskArea').innerHTML = '<div style="color:#10b981; font-weight:bold; text-align:center; padding:40px;">✅ Claim action dispatched.</div>';
+      loadQueue();
+      loadHistory();
+    }
+
+    function clearDesk() {
+      selectedClaim = null;
+      selectedHistoryId = null;
+      renderHistory();
+      document.getElementById('deskArea').innerHTML = '<div style="color:#94a3b8; text-align:center; margin-top:60px;">Select a pending claim from the left queue or a past decision from the archive to inspect and edit.</div>';
+    }
+
+    let historyData = [];
+    let selectedHistoryId = null;
+
+    async function loadHistory() {
+      try {
+        const res = await fetch('/api/editor/history');
+        historyData = await res.json();
+        renderHistory();
+      } catch (e) {
+        console.error("History load error:", e);
+      }
+    }
+
+    function renderHistory() {
+      const container = document.getElementById('historyList');
+
+      if (historyData.length === 0) {
+        container.innerHTML = '<div style="font-size:12px; color:#64748b; padding:10px;">Archive empty.</div>';
+        return;
+      }
+
+      container.innerHTML = historyData.map(item => {
+        const d = item.draft || {};
+        const isApprove = item.status === 'approved';
+        const isActive = selectedHistoryId === item.id;
+        return `
+          <div class="history-card ${isActive ? 'active' : ''}" onclick="selectHistoryClaim('${item.id}')">
+            <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+              <span style="font-weight:bold; color:${isApprove ? '#34d399':'#f87171'};">[${item.status.toUpperCase()}]</span>
+              <span style="color:#64748b;">#${item.id}</span>
+            </div>
+            <div style="color:#cbd5e1; margin-bottom:4px;">"${item.text.substring(0, 40)}..."</div>
+            <div style="color:#38bdf8; font-size:11px;"><strong>EN:</strong> ${(d.explanation_english || '').substring(0, 45)}...</div>
+            <div style="color:#94a3b8; font-size:10px; margin-top:4px;">Click to re-edit ✎</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectHistoryClaim(cid) {
+      selectedHistoryId = cid;
+      renderHistory();
+
+      const item = historyData.find(h => h.id === cid);
+      if (!item) return;
+
+      const d = item.draft || {};
+      const isApprove = item.status === 'approved';
+      const desk = document.getElementById('deskArea');
+
+      const sourcesHtml = (d.sources && d.sources.length)
+        ? d.sources.map(s => `<div>🔗 <a href="${s}" target="_blank" style="color:#38bdf8;">${s}</a></div>`).join('')
+        : 'No direct web links extracted.';
+
+      desk.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #334155; padding-bottom:12px; margin-bottom:16px;">
+          <div>
+            <div style="font-size:11px; font-weight:bold; color:#f59e0b; text-transform:uppercase;">
+              ✎ Re-editing Archive — Ref #${item.id} [${item.source}]
+            </div>
+            <div style="font-size:22px; font-weight:bold; color:${isApprove ? '#10b981' : '#ef4444'}; margin-top:2px;">
+              ${item.status.toUpperCase()} — Verdict: ${d.verdict || 'UNVERIFIED'}
+            </div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:11px; color:#94a3b8;">Detected Dialect</div>
+            <div style="font-size:14px; font-weight:bold; color:#38bdf8;">${d.language_detected || 'English'}</div>
+          </div>
+        </div>
+
+        <div style="background:#1c1a0a; border:1px solid #f59e0b; border-radius:6px; padding:10px 14px; margin-bottom:14px; font-size:12px; color:#fde68a;">
+          ⚠ You are re-editing a previously decided claim. Saving will override the existing verdict and re-notify the submitter if they used Telegram.
+        </div>
+
+        <div style="margin-bottom:14px;">
+          <div style="font-size:11px; font-weight:bold; color:#94a3b8; text-transform:uppercase; margin-bottom:4px;">Original Submission</div>
+          <div style="background:#0f172a; padding:10px; border-radius:6px; font-style:italic; border:1px solid #334155; font-size:14px;">"${item.text}"</div>
+        </div>
+
+        <div style="margin-bottom:14px;">
+          <div style="font-size:11px; font-weight:bold; color:#94a3b8; text-transform:uppercase; margin-bottom:4px;">Grounded Sources</div>
+          <div style="background:#0f172a; border:1px solid #334155; padding:8px 12px; border-radius:6px; font-size:12px; color:#94a3b8;">${sourcesHtml}</div>
+        </div>
+
+        <div style="margin-bottom:14px;">
+          <label style="font-size:11px; font-weight:bold; color:#38bdf8; text-transform:uppercase;">1. English Version</label>
+          <textarea id="editEng">${d.explanation_english || ''}</textarea>
+        </div>
+
+        <div style="margin-bottom:14px;">
+          <label style="font-size:11px; font-weight:bold; color:#34d399; text-transform:uppercase;">2. Nigerian Pidgin Version</label>
+          <textarea id="editPidgin">${d.explanation_pidgin || ''}</textarea>
+        </div>
+
+        <div style="border-top:1px solid #334155; padding-top:16px; display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn-act btn-approve" onclick="dispatchDecision('${item.id}', 'approve')">✓ Save & Mark Approved</button>
+          <button class="btn-act btn-reject" onclick="dispatchDecision('${item.id}', 'reject')">✕ Save & Mark Rejected</button>
+          <button class="btn-act" style="background:#334155; color:#94a3b8;" onclick="clearDesk()">✕ Cancel</button>
+        </div>
+      `;
+    }
+
+    loadQueue();
+    loadHistory();
+    setInterval(loadQueue, 6000);
+  </script>
 </body>
 </html>

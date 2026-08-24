@@ -3,30 +3,104 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Public Claim Verification</title>
+  <title>Naija FactCheck — Verification Desk</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: #0f172a;
+      background: #0b1329;
       color: #f8fafc;
+      min-height: 100vh;
       display: flex;
       justify-content: center;
       align-items: center;
-      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
       padding: 20px;
+    }
+
+    /* Fixed Left History Drawer */
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 320px;
+      height: 100vh;
+      background: #0f172a;
+      border-right: 1px solid #1e293b;
+      transform: translateX(-100%);
+      transition: transform 0.3s ease;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 4px 0 20px rgba(0, 0, 0, 0.5);
+    }
+    .sidebar.open {
+      transform: translateX(0);
+    }
+    .sidebar-header {
+      padding: 16px;
+      border-bottom: 1px solid #1e293b;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .history-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+    }
+    .history-item {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .history-item:hover { background: #334155; }
+
+    /* Floating Tab Attached to Screen Edge */
+    .sidebar-toggle-tab {
+      position: fixed;
+      top: 24px;
+      left: 0;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-left: none;
+      color: #38bdf8;
+      padding: 10px 16px;
+      border-radius: 0 8px 8px 0;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 13px;
+      z-index: 999;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 2px 2px 10px rgba(0,0,0,0.3);
+    }
+    .sidebar-toggle-tab:hover { background: #334155; }
+
+    /* Pure Centered Content Box */
+    .center-container {
+      max-width: 620px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      z-index: 10;
     }
     .card {
       background: #1e293b;
       border: 1px solid #334155;
       border-radius: 12px;
-      padding: 32px;
-      max-width: 650px;
-      width: 100%;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+      padding: 28px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.4);
     }
-    h2 { margin-bottom: 8px; color: #10b981; }
-    p { color: #94a3b8; font-size: 14px; margin-bottom: 20px; }
+    h2 { color: #10b981; font-size: 22px; margin-bottom: 8px; text-align: center; }
+    p { color: #94a3b8; font-size: 14px; margin-bottom: 16px; text-align: center; }
     textarea {
       width: 100%;
       height: 120px;
@@ -38,7 +112,7 @@
       font-size: 14px;
       resize: vertical;
     }
-    button {
+    button.submit-btn {
       margin-top: 14px;
       width: 100%;
       padding: 12px;
@@ -49,38 +123,82 @@
       border-radius: 6px;
       cursor: pointer;
       font-size: 15px;
+      transition: background 0.15s;
     }
-    button:hover { background: #059669; }
-    .result-box {
-      margin-top: 20px;
-      padding: 16px;
+    button.submit-btn:hover { background: #059669; }
+    .badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: bold; text-transform: uppercase; }
+    .badge-approved { background: #065f46; color: #34d399; }
+    .badge-rejected { background: #7f1d1d; color: #f87171; }
+    .badge-processing { background: #854d0e; color: #fde047; }
+    .result-display {
       background: #0f172a;
       border: 1px solid #334155;
       border-radius: 8px;
+      padding: 18px;
       display: none;
     }
   </style>
 </head>
 <body>
 
-  <div class="card">
-    <h2>🔍 Claim Verification Desk</h2>
-    <p>Paste any news statement, election claim, or message in any Nigerian dialect or English.</p>
-    
-    <textarea id="claimText" placeholder="e.g., INEC has shifted election dates... or I hear say fuel price don drop..."></textarea>
-    <button onclick="submitClaim()">Verify Claim</button>
+  <!-- Floating Edge Button -->
+  <button class="sidebar-toggle-tab" onclick="toggleSidebar()">
+    📜 Submission Log
+  </button>
 
-    <div class="result-box" id="resultBox"></div>
+  <!-- Left History Drawer -->
+  <aside class="sidebar" id="userSidebar">
+    <div class="sidebar-header">
+      <span style="font-size: 14px; font-weight: bold;">📜 History</span>
+      <div>
+        <button style="background:none; border:none; color:#94a3b8; cursor:pointer; font-size:12px; margin-right:10px;" onclick="clearHistory()">Clear</button>
+        <button style="background:none; border:none; color:#fff; cursor:pointer; font-size:16px;" onclick="toggleSidebar()">✕</button>
+      </div>
+    </div>
+    <div class="history-list" id="historyContainer">
+      <div style="font-size: 12px; color: #64748b; padding: 10px;">Loading history...</div>
+    </div>
+  </aside>
+
+  <!-- Centered Submission Box -->
+  <div class="center-container">
+    <div class="card">
+      <h2>🛡️ Naija Electoral FactCheck </h2>
+      <p>Submit any electoral claim, news or message in <strong>English</strong> or <strong>Nigerian Pidgin</strong> for verification</p>
+      
+      <textarea id="claimInput" placeholder="Paste or type statement here (e.g. INEC has postponed the vote or fuel price don drop)..."></textarea>
+      <button class="submit-btn" onclick="submitClaim()">Verify Claim</button>
+    </div>
+
+    <!-- Active Result Inspection Card -->
+    <div class="card result-display" id="detailCard">
+      <div id="detailContent"></div>
+    </div>
   </div>
 
   <script>
-    async function submitClaim() {
-      const text = document.getElementById('claimText').value.trim();
-      const resBox = document.getElementById('resultBox');
-      if (!text) return alert("Please enter text.");
+    const STORAGE_KEY = 'user_factcheck_claims';
 
-      resBox.style.display = "block";
-      resBox.innerHTML = "Submitting claim for live fact check...";
+    function toggleSidebar() {
+      document.getElementById('userSidebar').classList.toggle('open');
+    }
+
+    function getClaims() {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    }
+
+    function saveClaims(claims) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(claims));
+    }
+
+    async function submitClaim() {
+      const text = document.getElementById('claimInput').value.trim();
+      if (!text) return alert("Please type your claim first.");
+
+      const detailCard = document.getElementById('detailCard');
+      const detailContent = document.getElementById('detailContent');
+      detailCard.style.display = 'block';
+      detailContent.innerHTML = '<em>Checking verification archive & queueing review...</em>';
 
       const res = await fetch('/api/submit', {
         method: 'POST',
@@ -88,13 +206,75 @@
         body: JSON.stringify({claim_text: text})
       });
       const data = await res.json();
-      
-      if (data.status === "cached") {
-        resBox.innerHTML = `<strong>⚡ Cached Verdict: ${data.verdict}</strong><br><br>${data.explanation}`;
-      } else {
-        resBox.innerHTML = `✅ <strong>Claim Received (ID: ${data.claim_id})</strong><br>Our live grounded search & newsroom desk are reviewing it.`;
+
+      let list = getClaims();
+      list.unshift({ id: data.claim_id, text: text, timestamp: Date.now() });
+      saveClaims(list);
+
+      document.getElementById('claimInput').value = '';
+      renderHistory();
+      viewClaim(data.claim_id, text);
+    }
+
+    async function renderHistory() {
+      const list = getClaims();
+      const container = document.getElementById('historyContainer');
+      if (list.length === 0) {
+        container.innerHTML = '<div style="font-size:12px; color:#64748b; padding:10px;">No claim history saved on this device.</div>';
+        return;
+      }
+
+      container.innerHTML = list.map(item => `
+        <div class="history-item" onclick="viewClaim('${item.id}', '${encodeURIComponent(item.text)}'); toggleSidebar();">
+          <div style="font-size:11px; color:#38bdf8; margin-bottom:4px;">Ref #${item.id}</div>
+          <div style="font-size:13px; color:#cbd5e1;">"${item.text.substring(0, 45)}..."</div>
+        </div>
+      `).join('');
+    }
+
+    async function viewClaim(cid, rawText) {
+      const text = decodeURIComponent(rawText);
+      const detailCard = document.getElementById('detailCard');
+      const detailContent = document.getElementById('detailContent');
+      detailCard.style.display = 'block';
+
+      try {
+        const res = await fetch(`/api/claim/${cid}`);
+        const data = await res.json();
+        const d = data.draft || {};
+        const isApproved = data.status === 'approved';
+        const isRejected = data.status === 'rejected';
+
+        let badge = '<span class="badge badge-processing">Processing Review</span>';
+        if (isApproved) badge = '<span class="badge badge-approved">Approved / Verified</span>';
+        if (isRejected) badge = '<span class="badge badge-rejected">Rejected / Closed</span>';
+
+        const isPidgin = d.language_detected === 'Nigerian Pidgin';
+        const exp = isPidgin ? (d.explanation_pidgin || d.explanation_english) : (d.explanation_english || d.explanation_pidgin);
+
+        detailContent.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            ${badge}
+            <span style="font-size:12px; color:#94a3b8;">Ref #${cid}</span>
+          </div>
+          <div style="font-size:15px; font-style:italic; margin-bottom:12px; color:#f8fafc;">"${text}"</div>
+          ${d.verdict ? `<div style="font-size:18px; font-weight:bold; color:#10b981; margin-bottom:8px;">Verdict: ${d.verdict}</div>` : ''}
+          <p style="font-size:14px; color:#cbd5e1; line-height:1.5;">${exp || 'Verification in progress.'}</p>
+        `;
+      } catch (err) {
+        detailContent.innerHTML = `<p style="color:#ef4444;">Could not load claim #${cid}.</p>`;
       }
     }
+
+    function clearHistory() {
+      if (confirm("Clear local submission history?")) {
+        localStorage.removeItem(STORAGE_KEY);
+        renderHistory();
+        document.getElementById('detailCard').style.display = 'none';
+      }
+    }
+
+    renderHistory();
   </script>
 </body>
 </html>
