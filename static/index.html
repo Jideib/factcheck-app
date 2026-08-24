@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Public Claim Verification</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 32px;
+      max-width: 650px;
+      width: 100%;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+    }
+    h2 { margin-bottom: 8px; color: #10b981; }
+    p { color: #94a3b8; font-size: 14px; margin-bottom: 20px; }
+    textarea {
+      width: 100%;
+      height: 120px;
+      padding: 12px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #fff;
+      border-radius: 8px;
+      font-size: 14px;
+      resize: vertical;
+    }
+    button {
+      margin-top: 14px;
+      width: 100%;
+      padding: 12px;
+      background: #10b981;
+      color: white;
+      border: none;
+      font-weight: bold;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 15px;
+    }
+    button:hover { background: #059669; }
+    .result-box {
+      margin-top: 20px;
+      padding: 16px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <h2>🔍 Claim Verification Desk</h2>
+    <p>Paste any news statement, election claim, or message in any Nigerian dialect or English.</p>
+    
+    <textarea id="claimText" placeholder="e.g., INEC has shifted election dates... or I hear say fuel price don drop..."></textarea>
+    <button onclick="submitClaim()">Verify Claim</button>
+
+    <div class="result-box" id="resultBox"></div>
+  </div>
+
+  <script>
+    async function submitClaim() {
+      const text = document.getElementById('claimText').value.trim();
+      const resBox = document.getElementById('resultBox');
+      if (!text) return alert("Please enter text.");
+
+      resBox.style.display = "block";
+      resBox.innerHTML = "Submitting claim for live fact check...";
+
+      const res = await fetch('/api/submit', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({claim_text: text})
+      });
+      const data = await res.json();
+      
+      if (data.status === "cached") {
+        resBox.innerHTML = `<strong>⚡ Cached Verdict: ${data.verdict}</strong><br><br>${data.explanation}`;
+      } else {
+        resBox.innerHTML = `✅ <strong>Claim Received (ID: ${data.claim_id})</strong><br>Our live grounded search & newsroom desk are reviewing it.`;
+      }
+    }
+  </script>
+</body>
+</html>
